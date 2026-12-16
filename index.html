@@ -648,6 +648,8 @@
         '演示密钥已生成。私钥只留在浏览器内存里，刷新页面就会消失。': 'Demo keys generated. Private keys live only in browser memory and vanish on refresh.',
         '作弊成功：旧账本只看名字，老王冒充老李赊到了酒。张婶说：“这账我可不敢认！”': 'Cheat succeeded: the old ledger only checks names, so Wang got wine in Li’s name. Zhang says: “I can’t trust this entry!”',
         '旧账本记录': 'Old-ledger entry',
+        '没有签名': 'No signature',
+        '没有签名…': 'No signature…',
         '交易：老李 → 张婶，8 村币（赊一壶酒）': 'Transaction: Li → Zhang, 8 coins (wine on credit)',
         '任何人都能写下别人的名字，事后也说不清是谁写的。': 'Anyone can write someone else’s name, and afterwards nobody can prove who wrote it.',
         '伪造签名验签': 'Forged signature check',
@@ -701,7 +703,6 @@
         [/^(\d+(?:\.\d+)?) 村币$/, '$1 village coins'],
         [/^累计发行上限：(\d+) 村币$/, 'Supply cap: $1 village coins'],
         [/^减半公式已生效：第 0 页奖励 (.+)，第 3 页奖励 (.+)，第 6 页奖励 (.+) 村币。$/, 'Halving formula active: page 0 reward $1, page 3 reward $2, page 6 reward $3 coins.'],
-        [/^签名：(.+)$/, 'Signature: $1'],
         [/^没有签名$/, 'No signature'],
         [/^第 (\d+) 页账本$/, 'Ledger page $1'],
         [/^金额：(\d+) 村币$/, 'Amount: $1 village coins'],
@@ -725,6 +726,10 @@
         if (trimmed.indexOf('状态：') === 0) {
           var rest = trimmed.slice(3);
           return lead + 'Status: ' + (dict[rest] || rest) + trail;
+        }
+        if (trimmed.indexOf('签名：') === 0) {
+          var sig = trimmed.slice(3);
+          return lead + 'Signature: ' + (dict[sig] || sig) + trail;
         }
         if (trimmed.indexOf('最新页：') === 0) {
           var tip = trimmed.slice(4);
