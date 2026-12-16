@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>村口账本：2008 年重新发明 Bitcoin</title>
+  <style>
+    :root {
+      --paper: #fff8e7;
+      --paper-2: #fffdf6;
+      --ink: #2b2118;
+      --muted: #75665a;
+      --line: #e4d3b8;
+      --red: #b3261e;
+      --red-bg: #fdecea;
+      --green: #176b3a;
+      --green-bg: #e7f6ec;
+      --gold: #a86f00;
+      --gold-bg: #fff1cf;
+      --blue: #175a8a;
+      --shadow: 0 10px 28px rgba(73, 48, 20, .12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 0%, rgba(255, 190, 73, .28), transparent 34rem),
+        linear-gradient(180deg, #fff3d6, var(--paper) 22rem);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    header, main, footer { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 42px 0 20px; }
+    .eyebrow { color: var(--gold); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 8px 0 10px; font-size: clamp(2.2rem, 6vw, 4.6rem); line-height: 1.02; letter-spacing: -.04em; }
+    .subtitle { max-width: 780px; font-size: clamp(1.05rem, 2.4vw, 1.35rem); color: #57463a; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+    .badge { border: 1px solid var(--line); background: rgba(255,255,255,.72); border-radius: 999px; padding: 6px 11px; font-weight: 700; font-size: .92rem; }
+    .topbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    .progress { font-weight: 900; font-size: 1.05rem; }
+    .level-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .level-nav a {
+      color: var(--ink); text-decoration: none; font-weight: 850;
+      border: 1px solid var(--line); background: rgba(255,255,255,.78);
+      border-radius: 999px; padding: 8px 13px;
+    }
+    .level-nav a:hover { background: var(--gold-bg); }
+    .next-row { display: flex; justify-content: flex-end; margin-top: 18px; }
+    section[id] { scroll-margin-top: 18px; }
+    button {
+      border: 0; border-radius: 999px; padding: 11px 16px; cursor: pointer;
+      background: var(--ink); color: white; font: inherit; font-weight: 800;
+      box-shadow: 0 5px 14px rgba(43,33,24,.18);
+    }
+    button.secondary { background: white; color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+    button.danger { background: var(--red); }
+    button:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; }
+    .card {
+      background: var(--paper-2); border: 1px solid var(--line); border-radius: 24px;
+      padding: clamp(18px, 3vw, 30px); margin: 18px 0; box-shadow: var(--shadow);
+    }
+    .policy { display: grid; grid-template-columns: 1.05fr .95fr; gap: 24px; align-items: center; }
+    h2 { margin: 0 0 8px; font-size: clamp(1.55rem, 3.5vw, 2.25rem); line-height: 1.15; }
+    h3 { margin: 0 0 6px; }
+    .muted { color: var(--muted); }
+    .status { border-radius: 16px; padding: 13px 15px; margin: 16px 0; background: #f4ead8; font-weight: 750; }
+    .status.bad { background: var(--red-bg); color: var(--red); }
+    .status.good { background: var(--green-bg); color: var(--green); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .mini { border: 1px solid var(--line); border-radius: 18px; padding: 16px; background: white; min-width: 0; }
+    .mini.invalid { border-color: #ef9a94; background: var(--red-bg); }
+    .mini.valid { border-color: #8fd0a5; background: var(--green-bg); }
+    .avatar { font-size: 2rem; line-height: 1; }
+    .balance { font-size: 1.55rem; font-weight: 950; }
+    code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+    .small { font-size: .9rem; }
+    .chain { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; }
+    .block { flex: 0 0 225px; }
+    .arrow { align-self: center; font-size: 1.5rem; color: var(--gold); font-weight: 900; }
+    details { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 12px; }
+    summary { cursor: pointer; font-weight: 900; color: var(--blue); }
+    svg { width: 100%; height: auto; display: block; background: white; border: 1px solid var(--line); border-radius: 18px; }
+    .complete { display: none; background: var(--green); color: white; border-radius: 24px; padding: 24px; margin: 22px 0; box-shadow: var(--shadow); }
+    .complete.show { display: block; }
+    footer { color: var(--muted); padding: 10px 0 42px; }
+    @media (max-width: 820px) {
+      .policy, .grid3 { grid-template-columns: 1fr; }
+      header { padding-top: 28px; }
+      button { width: 100%; }
+      .topbar button { width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Village Ledger · 2008</div>
+    <h1>村口账本：重新发明 Bitcoin</h1>
+    <p class="subtitle">2008 年秋，村里的赊账本被偷改，熟人信用崩了。你要亲手作弊三次，再一关一关补上规则：防冒充、防篡改、防双花。</p>
+    <div class="badges">
+      <span class="badge">浏览器本地模拟</span>
+      <span class="badge">无真实货币 / 无真实私钥</span>
+      <span class="badge">零第三方库</span>
+      <span class="badge">账户余额制（非 UTXO）</span>
+      <span class="badge">P-256（非 secp256k1）</span>
+    </div>
+    <div class="topbar">
+      <div class="progress" id="progressText">通关进度：0 / 3</div>
+      <button class="secondary" id="langToggle" type="button">English</button>
+      <button class="secondary" id="resetBtn" type="button">重新开始</button>
+    </div>
+    <nav class="level-nav" aria-label="关卡导航">
+      <a href="#policy">村币发行面板</a>
+      <a href="#level1">第 1 关：防冒充</a>
+      <a href="#level2">第 2 关：防篡改</a>
+      <a href="#level3">第 3 关：防双花</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card policy" id="policy" aria-labelledby="policyTitle">
+      <div>
+        <h2 id="policyTitle">村币发行面板</h2>
+        <p>记账不是白干的：谁把一页账封好，谁就得到新发行的村币。但奖励会减半，总量有上限——这和会计老王随手打白条完全不同。</p>
+        <p class="muted" id="policyMeta">初始奖励 50 村币 · 每 3 页减半 · 总量上限 300 村币（教学加速版）</p>
+        <div class="status" id="policyStatus">正在读取货币政策公式…</div>
+      </div>
+      <svg id="policyChart" viewBox="0 0 520 300" role="img" aria-label="村币累计发行曲线"></svg>
+    </section>
+
+    <section class="card" id="level1" aria-labelledby="level1Title">
+      <h2 id="level1Title">第 1 关：防冒充——私章与印模</h2>
+      <p>老王想冒充老李，去张婶的小卖部赊一壶酒。旧账本只认名字，新账本要验“私章”：私钥签名，公钥验证。</p>
+      <div class="grid3" id="villagers"></div>
+      <div class="status" id="l1Status">正在为三位村民生成演示密钥…</div>
+      <div class="actions">
+        <button id="l1Cheat" type="button" disabled>① 旧账本：老王冒充老李赊酒</button>
+        <button id="l1VerifyFake" type="button" disabled>② 启用私章：验一验这笔账</button>
+        <button id="l1SignReal" type="button" disabled>③ 老李本人签名付款</button>
+      </div>
+      <div id="l1Result"></div>
+      <div class="next-row"><button id="toLevel2" type="button" disabled>完成第 1 关后进入第 2 关 ↓</button></div>
+      <details>
+        <summary>译码：这一关对应 Bitcoin 的什么？</summary>
+        <p><strong>私钥</strong>像只能自己保管的私章，<strong>公钥</strong>像公开印模。签名证明“这笔交易确实由私钥持有者授权”，而且金额被改动后签名也会失效。真实世界里私钥丢了没人能帮你重刻，币也找不回来。</p>
+      </details>
+    </section>
+
+    <section class="card" id="level2" aria-labelledby="level2Title">
+      <h2 id="level2Title">第 2 关：防篡改——每页都印上一页的防伪码</h2>
+      <p>会计老王半夜想把自己欠的 5 村币改成别人欠他 50 村币。新账本每一页都包含上一页的哈希，还要解一道费劲的算盘题才能封页。</p>
+      <div class="status" id="l2Status">先封存三页账本，再让老王偷改旧账。</div>
+      <div class="actions">
+        <button id="l2Build" type="button">① 挖矿封存三页账本</button>
+        <button id="l2Tamper" class="danger" type="button" disabled>② 老王偷改第 1 页金额</button>
+        <button id="l2Repair" type="button" disabled>③ 把后面所有页重新挖一遍</button>
+        <button id="l2Cancel" class="secondary" type="button" disabled>取消挖矿</button>
+      </div>
+      <div class="chain" id="chain"></div>
+      <div class="next-row"><button id="toLevel3" type="button" disabled>完成第 2 关后进入第 3 关 ↓</button></div>
+      <details>
+        <summary>译码：这一关对应 Bitcoin 的什么？</summary>
+        <p><strong>哈希</strong>是账页的防伪指纹，<strong>哈希链</strong>让每一页都咬住上一页；<strong>工作量证明（Proof of Work）</strong>让改旧账的人必须把后面所有页重新算一遍。改一页不难，追上全村正在延长的账本才难。</p>
+      </details>
+    </section>
+
+    <section class="card" id="level3" aria-labelledby="level3Title">
+      <h2 id="level3Title">第 3 关：防双花——同一笔钱不能花两次</h2>
+      <p>村东和村西传话慢。老李只有 8 村币，却同时答应付给张婶和老王。三处记账点先各记各的，最后全村只认累计工作量最厚的那本账。</p>
+      <div class="status" id="l3Status">三处记账点现在拥有同一本账。</div>
+      <div class="actions">
+        <button id="l3Double" class="danger" type="button">① 老李一钱两花</button>
+        <button id="l3Mine" type="button" disabled>② 两边继续记账确认</button>
+        <button id="l3Sync" type="button" disabled>③ 全村同步：只认最厚账本</button>
+      </div>
+      <div class="grid3" id="nodes"></div>
+      <div class="next-row"><button id="toComplete" type="button" disabled>完成第 3 关后查看通关总结 ↓</button></div>
+      <details>
+        <summary>译码：这一关对应 Bitcoin 的什么？</summary>
+        <p>这叫<strong>分叉（fork）</strong>和<strong>双花（double spend）</strong>。节点暂时看到不同账本很正常；后续区块越多，交易被推翻的成本越高，所以大额收款要等多个<strong>确认（confirmations）</strong>。这里是同一页面内的模拟网络，不是真正的点对点网络。</p>
+      </details>
+    </section>
+
+    <section class="complete" id="completeBanner">
+      <h2>通关：村里不再靠“相信老王”记账</h2>
+      <p>签名解决“谁授权”，哈希链和工作量证明解决“旧账能不能偷改”，最厚账本规则解决“同一笔钱听谁的”。货币奖励则让村民愿意花力气维护这套规则。</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>教学简化声明：本页是浏览器本地模拟，不连接 Bitcoin 网络，不处理真实资产。账户余额制不是 UTXO，Web Crypto P-256 不是 Bitcoin 的 secp256k1，减半周期也为教学而加速。</p>
+  </footer>
+
+  <script src="policy.js"></script>
+  <script>
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const encoder = new TextEncoder();
+    const completed = new Set();
+
+    function makeEl(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+    function setStatus(id, text, type) {
+      const node = $(id);
+      node.textContent = text;
+      node.className = 'status' + (type ? ' ' + type : '');
+    }
+    function markComplete(level) {
+      completed.add(level);
+      $('progressText').textContent = '通关进度：' + completed.size + ' / 3';
+      if (level === 1) {
+        $('toLevel2').disabled = false;
+        $('toLevel2').textContent = '进入第 2 关：防篡改 ↓';
+      }
+      if (level === 2) {
+        $('toLevel3').disabled = false;
+        $('toLevel3').textContent = '进入第 3 关：防双花 ↓';
+      }
+      if (level === 3) {
+        $('toComplete').disabled = false;
+        $('toComplete').textContent = '查看通关总结 ↓';
+      }
+      if (completed.size === 3) $('completeBanner').classList.add('show');
+    }
+    function scrollToSection(id) {
+      $(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function bytesToHex(buffer) {
+      return Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function sha256Hex(text) {
+      const digest = await crypto.subtle.digest('SHA-256', encoder.encode(text));
+      return bytesToHex(digest);
+    }
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    // ---------- Monetary policy panel (formula lives in policy.js) ----------
+    const POLICY = { initialReward: 50, halvingInterval: 3, supplyCap: 300, heights: 12 };
+    function drawPolicy() {
+      const svg = $('policyChart');
+      svg.textContent = '';
+      const ns = 'http://www.w3.org/2000/svg';
+      const rewards = [];
+      for (let h = 0; h < POLICY.heights; h += 1) {
+        const value = window.ChenPolicy && typeof window.ChenPolicy.blockReward === 'function'
+          ? window.ChenPolicy.blockReward(h, POLICY)
+          : null;
+        rewards.push(value);
+      }
+      if (rewards.some((v) => typeof v !== 'number' || !Number.isFinite(v))) {
+        const text = document.createElementNS(ns, 'text');
+        text.setAttribute('x', '260'); text.setAttribute('y', '145');
+        text.setAttribute('text-anchor', 'middle'); text.setAttribute('font-size', '20');
+        text.setAttribute('fill', '#75665a');
+        text.textContent = '等待 Chen 写入减半公式';
+        svg.appendChild(text);
+        setStatus('policyStatus', '核心三关可以先玩；发行曲线会在 Chen 完成 policy.js 的减半公式后点亮。', '');
+        return;
+      }
+      let supply = 0;
+      const points = rewards.map((reward, h) => {
+        supply = Math.min(POLICY.supplyCap, supply + Math.max(0, reward));
+        const x = 48 + h * (424 / (POLICY.heights - 1));
+        const y = 258 - (supply / POLICY.supplyCap) * 205;
+        return [x, y, supply, reward];
+      });
+      const axis = document.createElementNS(ns, 'path');
+      axis.setAttribute('d', 'M48 258 H486 M48 258 V42');
+      axis.setAttribute('stroke', '#c9b48f'); axis.setAttribute('fill', 'none');
+      svg.appendChild(axis);
+      const line = document.createElementNS(ns, 'polyline');
+      line.setAttribute('points', points.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
+      line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#176b3a'); line.setAttribute('stroke-width', '4');
+      line.setAttribute('stroke-linejoin', 'round'); line.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(line);
+      points.forEach((p) => {
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', p[0]); dot.setAttribute('cy', p[1]); dot.setAttribute('r', '4');
+        dot.setAttribute('fill', '#a86f00'); svg.appendChild(dot);
+      });
+      const label = document.createElementNS(ns, 'text');
+      label.setAttribute('x', '58'); label.setAttribute('y', '34'); label.setAttribute('font-size', '17');
+      label.setAttribute('fill', '#2b2118');
+      label.textContent = '累计发行上限：' + POLICY.supplyCap + ' 村币';
+      svg.appendChild(label);
+      setStatus('policyStatus', '减半公式已生效：第 0 页奖励 ' + rewards[0] + '，第 3 页奖励 ' + rewards[3] + '，第 6 页奖励 ' + rewards[6] + ' 村币。', 'good');
+    }
+
+    // ---------- Level 1: signatures ----------
+    const villagers = [
+      { id: 'zhang', icon: '🧕', name: '张婶', role: '小卖部', balance: 20, fingerprint: '生成中…' },
+      { id: 'li', icon: '🐷', name: '老李', role: '养猪户', balance: 30, fingerprint: '生成中…' },
+      { id: 'wang', icon: '🧮', name: '老王', role: '会计', balance: 15, fingerprint: '生成中…' }
+    ];
+    const keys = new Map();
+    const tx1 = { from: '老李', to: '张婶', amount: 8, memo: '赊一壶酒', nonce: 1 };
+    const canonicalTx = (tx) => JSON.stringify([tx.from, tx.to, tx.amount, tx.memo, tx.nonce]);
+
+    function renderVillagers() {
+      const wrap = $('villagers');
+      wrap.textContent = '';
+      villagers.forEach((v) => {
+        const card = makeEl('div', 'mini');
+        card.appendChild(makeEl('div', 'avatar', v.icon));
+        card.appendChild(makeEl('h3', '', v.name + ' · ' + v.role));
+        card.appendChild(makeEl('div', 'balance', v.balance + ' 村币'));
+        card.appendChild(makeEl('div', 'small muted', '公开印模指纹'));
+        card.appendChild(makeEl('div', 'mono small', v.fingerprint));
+        wrap.appendChild(card);
+      });
+    }
+    async function initKeys() {
+      renderVillagers();
+      if (!window.crypto || !crypto.subtle) {
+        setStatus('l1Status', '当前浏览器环境不支持 Web Crypto。请通过 HTTPS 或 localhost 打开本页。', 'bad');
+        return;
+      }
+      try {
+        for (const v of villagers) {
+          const pair = await crypto.subtle.generateKey(
+            { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']
+          );
+          keys.set(v.id, pair);
+          const spki = await crypto.subtle.exportKey('spki', pair.publicKey);
+          const digest = await crypto.subtle.digest('SHA-256', spki);
+          v.fingerprint = bytesToHex(digest).slice(0, 16) + '…';
+        }
+        renderVillagers();
+        $('l1Cheat').disabled = false;
+        setStatus('l1Status', '演示密钥已生成。私钥只留在浏览器内存里，刷新页面就会消失。', 'good');
+      } catch (error) {
+        setStatus('l1Status', '密钥生成失败：' + error.message, 'bad');
+      }
+    }
+    async function signTx(privateKey) {
+      return crypto.subtle.sign(
+        { name: 'ECDSA', hash: 'SHA-256' }, privateKey, encoder.encode(canonicalTx(tx1))
+      );
+    }
+    async function verifyTx(publicKey, signature) {
+      return crypto.subtle.verify(
+        { name: 'ECDSA', hash: 'SHA-256' }, publicKey, signature, encoder.encode(canonicalTx(tx1))
+      );
+    }
+    function showTxResult(title, signatureHex, verdict, ok) {
+      const wrap = $('l1Result');
+      wrap.textContent = '';
+      const card = makeEl('div', 'mini ' + (ok ? 'valid' : 'invalid'));
+      card.appendChild(makeEl('h3', '', title));
+      card.appendChild(makeEl('p', '', '交易：老李 → 张婶，8 村币（赊一壶酒）'));
+      card.appendChild(makeEl('p', 'mono small', '签名：' + signatureHex.slice(0, 32) + '…'));
+      card.appendChild(makeEl('p', '', verdict));
+      wrap.appendChild(card);
+    }
+    $('l1Cheat').addEventListener('click', () => {
+      $('l1Cheat').disabled = true;
+      $('l1VerifyFake').disabled = false;
+      setStatus('l1Status', '作弊成功：旧账本只看名字，老王冒充老李赊到了酒。张婶说：“这账我可不敢认！”', 'bad');
+      showTxResult('旧账本记录', '没有签名', '任何人都能写下别人的名字，事后也说不清是谁写的。', false);
+    });
+    $('l1VerifyFake').addEventListener('click', async () => {
+      $('l1VerifyFake').disabled = true;
+      const forged = await signTx(keys.get('wang').privateKey);
+      const ok = await verifyTx(keys.get('li').publicKey, forged);
+      showTxResult('伪造签名验签', bytesToHex(forged), ok ? '验签通过（不应该发生）' : '验签失败：这是老王的私章，不是老李的。张婶拒收！', ok);
+      setStatus('l1Status', ok ? '出现异常：伪造签名竟然通过。' : '拦截成功：名字可以冒充，私章盖不出来。', ok ? 'bad' : 'good');
+      $('l1SignReal').disabled = false;
+    });
+    $('l1SignReal').addEventListener('click', async () => {
+      $('l1SignReal').disabled = true;
+      const signature = await signTx(keys.get('li').privateKey);
+      const ok = await verifyTx(keys.get('li').publicKey, signature);
+      if (ok) {
+        villagers.find((v) => v.id === 'li').balance -= tx1.amount;
+        villagers.find((v) => v.id === 'zhang').balance += tx1.amount;
+        renderVillagers();
+        markComplete(1);
+      }
+      showTxResult('老李本人签名', bytesToHex(signature), ok ? '验签通过：张婶确认是老李本人授权，交易记账。' : '验签失败。', ok);
+      setStatus('l1Status', ok ? '第 1 关通过：防冒充靠的不是熟人脸，而是可验证的签名。' : '第 1 关未通过。', ok ? 'good' : 'bad');
+    });
+
+    // ---------- Level 2: hash chain + proof of work ----------
+    let chain = [];
+    let miningToken = { cancelled: false };
+    const DIFFICULTY = '00';
+    function blockPayload(block) {
+      return JSON.stringify([block.index, block.prevHash, block.timestamp, block.tx, block.amount, block.nonce]);
+    }
+    async function mineBlock(block) {
+      block.nonce = 0;
+      while (!miningToken.cancelled) {
+        block.hash = await sha256Hex(blockPayload(block));
+        if (block.hash.startsWith(DIFFICULTY)) return true;
+        block.nonce += 1;
+        if (block.nonce % 200 === 0) await sleep(0);
+      }
+      return false;
+    }
+    async function validateChain() {
+      const validity = [];
+      let ancestorValid = true;
+      for (let i = 0; i < chain.length; i += 1) {
+        const block = chain[i];
+        const recomputed = await sha256Hex(blockPayload(block));
+        const selfValid = recomputed === block.hash && block.hash.startsWith(DIFFICULTY);
+        const linkValid = i === 0 ? block.prevHash === 'GENESIS' : block.prevHash === chain[i - 1].hash;
+        ancestorValid = ancestorValid && selfValid && linkValid;
+        validity.push(ancestorValid);
+      }
+      return validity;
+    }
+    async function renderChain() {
+      const validity = chain.length ? await validateChain() : [];
+      const wrap = $('chain');
+      wrap.textContent = '';
+      chain.forEach((block, i) => {
+        if (i > 0) wrap.appendChild(makeEl('div', 'arrow', '→'));
+        const card = makeEl('div', 'mini block ' + (validity[i] ? 'valid' : 'invalid'));
+        card.appendChild(makeEl('h3', '', '第 ' + block.index + ' 页账本'));
+        card.appendChild(makeEl('p', '', block.tx));
+        card.appendChild(makeEl('p', '', '金额：' + block.amount + ' 村币'));
+        card.appendChild(makeEl('p', 'mono small', '上一页防伪码：' + block.prevHash.slice(0, 12) + '…'));
+        card.appendChild(makeEl('p', 'mono small', '本页哈希：' + block.hash.slice(0, 16) + '…'));
+        card.appendChild(makeEl('p', 'small', '算盘题答案 nonce：' + block.nonce));
+        card.appendChild(makeEl('p', '', validity[i] ? '✅ 防伪链完整' : '❌ 已被篡改或上游失效'));
+        wrap.appendChild(card);
+      });
+      return validity;
+    }
+    $('l2Build').addEventListener('click', async () => {
+      $('l2Build').disabled = true;
+      $('l2Cancel').disabled = false;
+      miningToken = { cancelled: false };
+      const rows = [
+        ['创世页：村币账本开张', 0],
+        ['老王欠村集体', 5],
+        ['张婶卖鸡蛋给老李', 3],
+        ['老李卖猪给村集体', 12]
+      ];
+      chain = [];
+      for (let i = 0; i < rows.length; i += 1) {
+        const block = {
+          index: i,
+          prevHash: i === 0 ? 'GENESIS' : chain[i - 1].hash,
+          timestamp: '2008-秋-' + i,
+          tx: rows[i][0], amount: rows[i][1], nonce: 0, hash: ''
+        };
+        setStatus('l2Status', '正在封存第 ' + i + ' 页：寻找以 ' + DIFFICULTY + ' 开头的哈希…', '');
+        const done = await mineBlock(block);
+        if (!done) {
+          setStatus('l2Status', '挖矿已取消。可以重新封存账本。', 'bad');
+          $('l2Build').disabled = false;
+          $('l2Cancel').disabled = true;
+          return;
+        }
+        chain.push(block);
+        await renderChain();
+      }
+      $('l2Cancel').disabled = true;
+      $('l2Tamper').disabled = false;
+      setStatus('l2Status', '账本封存完成。现在让老王半夜偷改第 1 页。', 'good');
+    });
+    $('l2Tamper').addEventListener('click', async () => {
+      $('l2Tamper').disabled = true;
+      chain[1].tx = '村集体欠老王（偷改）';
+      chain[1].amount = 50;
+      await renderChain();
+      $('l2Repair').disabled = false;
+      setStatus('l2Status', '偷改暴露：第 1 页哈希对不上，后面每一页都跟着失效。老王说：“我就改了一个数啊！”', 'bad');
+    });
+    $('l2Repair').addEventListener('click', async () => {
+      $('l2Repair').disabled = true;
+      $('l2Cancel').disabled = false;
+      miningToken = { cancelled: false };
+      for (let i = 1; i < chain.length; i += 1) {
+        chain[i].prevHash = chain[i - 1].hash;
+        setStatus('l2Status', '攻击者被迫重挖第 ' + i + ' 页，还要追赶全村的新账…', '');
+        const done = await mineBlock(chain[i]);
+        if (!done) {
+          setStatus('l2Status', '重挖已取消，账本仍处于失效状态。', 'bad');
+          $('l2Repair').disabled = false;
+          $('l2Cancel').disabled = true;
+          await renderChain();
+          return;
+        }
+        await renderChain();
+      }
+      $('l2Cancel').disabled = true;
+      markComplete(2);
+      setStatus('l2Status', '第 2 关通过：改旧账不是改一个数，而是重做后面所有工作量。', 'good');
+    });
+    $('l2Cancel').addEventListener('click', () => { miningToken.cancelled = true; });
+
+    // ---------- Level 3: simulated nodes, fork and double spend ----------
+    let nodes = [];
+    function resetNodes() {
+      nodes = [
+        { name: '村委记账点', height: 3, tip: '共同账本 A3', txs: ['共同历史：老李有 8 村币'], state: '已同步' },
+        { name: '小卖部记账点（村东）', height: 3, tip: '共同账本 A3', txs: ['共同历史：老李有 8 村币'], state: '已同步' },
+        { name: '晒谷场记账点（村西）', height: 3, tip: '共同账本 A3', txs: ['共同历史：老李有 8 村币'], state: '已同步' }
+      ];
+      renderNodes();
+    }
+    function renderNodes() {
+      const wrap = $('nodes');
+      wrap.textContent = '';
+      nodes.forEach((node) => {
+        const card = makeEl('div', 'mini ' + (node.state.includes('孤块') ? 'invalid' : node.state.includes('胜出') || node.state.includes('已同步') ? 'valid' : ''));
+        card.appendChild(makeEl('h3', '', node.name));
+        card.appendChild(makeEl('p', '', '账本高度：' + node.height + ' 页'));
+        card.appendChild(makeEl('p', 'mono small', '最新页：' + node.tip));
+        node.txs.forEach((tx) => card.appendChild(makeEl('p', 'small', '· ' + tx)));
+        card.appendChild(makeEl('p', '', '状态：' + node.state));
+        wrap.appendChild(card);
+      });
+    }
+    $('l3Double').addEventListener('click', () => {
+      $('l3Double').disabled = true;
+      nodes[1].txs.push('老李 → 张婶：8 村币（买粮）');
+      nodes[1].state = '看到村东版本';
+      nodes[2].txs.push('老李 → 老王：8 村币（买猪）');
+      nodes[2].state = '看到村西版本';
+      nodes[0].state = '还没收到消息';
+      renderNodes();
+      $('l3Mine').disabled = false;
+      setStatus('l3Status', '双花发生：同一笔 8 村币被许给了两个人，账本分叉了。', 'bad');
+    });
+    $('l3Mine').addEventListener('click', () => {
+      $('l3Mine').disabled = true;
+      nodes[1].height = 5;
+      nodes[1].tip = '村东账本 E5';
+      nodes[1].txs.push('后续确认：张婶的收款已被两页账确认');
+      nodes[1].state = '累计工作量更厚';
+      nodes[2].height = 4;
+      nodes[2].tip = '村西账本 W4';
+      nodes[2].txs.push('后续确认：老王的收款只有一页确认');
+      nodes[2].state = '累计工作量较薄';
+      renderNodes();
+      $('l3Sync').disabled = false;
+      setStatus('l3Status', '村东版本多了一页确认。传话恢复后，全村会选择哪一本？', '');
+    });
+    $('l3Sync').addEventListener('click', () => {
+      $('l3Sync').disabled = true;
+      const winningTxs = nodes[1].txs.slice();
+      nodes = nodes.map((node) => ({
+        name: node.name,
+        height: 5,
+        tip: '村东账本 E5',
+        txs: winningTxs.concat(node.name.includes('晒谷场') ? ['被放弃：老李 → 老王的双花交易成为孤块'] : []),
+        state: node.name.includes('晒谷场') ? '孤块已放弃，改认最厚账本' : '已同步到胜出账本'
+      }));
+      renderNodes();
+      markComplete(3);
+      setStatus('l3Status', '第 3 关通过：张婶的收款留在最厚账本里，老王那笔双花被全村拒绝。', 'good');
+    });
+
+    $('toLevel2').addEventListener('click', () => scrollToSection('level2'));
+    $('toLevel3').addEventListener('click', () => scrollToSection('level3'));
+    $('toComplete').addEventListener('click', () => scrollToSection('completeBanner'));
+    $('resetBtn').addEventListener('click', () => window.location.reload());
+    drawPolicy();
+    resetNodes();
+    initKeys();
+  </script>
+  <script>
+    // ---- Chinese / English toggle (presentation only; game logic unchanged) ----
+    (function () {
+      var lang = 'zh';
+      var originals = new Map();
+      var applying = false;
+      var dict = {
+        '村口账本：2008 年重新发明 Bitcoin': 'Village Ledger: Reinventing Bitcoin in 2008',
+        '村口账本：重新发明 Bitcoin': 'Village Ledger: Reinventing Bitcoin',
+        '2008 年秋，村里的赊账本被偷改，熟人信用崩了。你要亲手作弊三次，再一关一关补上规则：防冒充、防篡改、防双花。': 'Autumn 2008: the village credit ledger has been secretly edited and trust has collapsed. Cheat three times, then repair the rules level by level: no impersonation, no tampering, no double spending.',
+        '浏览器本地模拟': 'Runs locally in your browser',
+        '无真实货币 / 无真实私钥': 'No real money / no real private keys',
+        '零第三方库': 'Zero third-party libraries',
+        '账户余额制（非 UTXO）': 'Account balances (not UTXO)',
+        'P-256（非 secp256k1）': 'P-256 (not secp256k1)',
+        '重新开始': 'Restart',
+        '村币发行面板': 'Village-coin issuance',
+        '第 1 关：防冒充': 'Level 1: No impersonation',
+        '第 2 关：防篡改': 'Level 2: No tampering',
+        '第 3 关：防双花': 'Level 3: No double spending',
+        '记账不是白干的：谁把一页账封好，谁就得到新发行的村币。但奖励会减半，总量有上限——这和会计老王随手打白条完全不同。': 'Keeping the ledger is paid work: whoever seals a page earns newly issued village coins. But the reward halves over time and total supply is capped — nothing like accountant Wang writing IOUs at will.',
+        '初始奖励 50 村币 · 每 3 页减半 · 总量上限 300 村币（教学加速版）': 'Initial reward 50 coins · halves every 3 pages · supply cap 300 coins (accelerated for teaching)',
+        '正在读取货币政策公式…': 'Loading the monetary-policy formula…',
+        '等待 Chen 写入减半公式': 'Waiting for Chen’s halving formula',
+        '核心三关可以先玩；发行曲线会在 Chen 完成 policy.js 的减半公式后点亮。': 'You can play the three levels now; the issuance curve lights up once Chen’s halving formula in policy.js is in place.',
+        '第 1 关：防冒充——私章与印模': 'Level 1: No impersonation — private seal, public imprint',
+        '老王想冒充老李，去张婶的小卖部赊一壶酒。旧账本只认名字，新账本要验“私章”：私钥签名，公钥验证。': 'Wang wants to impersonate Li and buy wine on credit at Zhang’s shop. The old ledger only checks names; the new one checks the “private seal”: sign with a private key, verify with the public key.',
+        '正在为三位村民生成演示密钥…': 'Generating demo keys for the three villagers…',
+        '① 旧账本：老王冒充老李赊酒': '① Old ledger: Wang impersonates Li',
+        '② 启用私章：验一验这笔账': '② Enable seals: verify this entry',
+        '③ 老李本人签名付款': '③ Li signs the payment himself',
+        '完成第 1 关后进入第 2 关 ↓': 'Finish Level 1 to unlock Level 2 ↓',
+        '完成第 2 关后进入第 3 关 ↓': 'Finish Level 2 to unlock Level 3 ↓',
+        '完成第 3 关后查看通关总结 ↓': 'Finish Level 3 to see the summary ↓',
+        '进入第 2 关：防篡改 ↓': 'Go to Level 2: No tampering ↓',
+        '进入第 3 关：防双花 ↓': 'Go to Level 3: No double spending ↓',
+        '查看通关总结 ↓': 'See the summary ↓',
+        '译码：这一关对应 Bitcoin 的什么？': 'Decode: what is this in Bitcoin?',
+        '私钥': 'The private key',
+        '像只能自己保管的私章，': ' is like a seal only you hold; ',
+        '公钥': 'the public key',
+        '像公开印模。签名证明“这笔交易确实由私钥持有者授权”，而且金额被改动后签名也会失效。真实世界里私钥丢了没人能帮你重刻，币也找不回来。': ' is the public imprint. A signature proves “the key holder authorized this transaction”, and changing the amount breaks it. In the real world, a lost private key cannot be reissued — the coins are gone.',
+        '第 2 关：防篡改——每页都印上一页的防伪码': 'Level 2: No tampering — every page carries the previous page’s fingerprint',
+        '会计老王半夜想把自己欠的 5 村币改成别人欠他 50 村币。新账本每一页都包含上一页的哈希，还要解一道费劲的算盘题才能封页。': 'At midnight, accountant Wang wants to turn his 5-coin debt into 50 coins owed to him. In the new ledger every page contains the previous page’s hash, and sealing a page means solving a costly puzzle.',
+        '先封存三页账本，再让老王偷改旧账。': 'Seal the ledger pages first, then let Wang tamper with history.',
+        '① 挖矿封存三页账本': '① Mine and seal the pages',
+        '② 老王偷改第 1 页金额': '② Wang edits page 1',
+        '③ 把后面所有页重新挖一遍': '③ Re-mine every later page',
+        '取消挖矿': 'Cancel mining',
+        '哈希': 'A hash',
+        '是账页的防伪指纹，': ' is a page’s fingerprint; the ',
+        '哈希链': 'hash chain',
+        '让每一页都咬住上一页；': ' locks each page to the one before it, and ',
+        '工作量证明（Proof of Work）': 'proof of work',
+        '让改旧账的人必须把后面所有页重新算一遍。改一页不难，追上全村正在延长的账本才难。': ' forces anyone rewriting history to redo every later page. Changing one page is easy; catching up with the whole village is hard.',
+        '第 3 关：防双花——同一笔钱不能花两次': 'Level 3: No double spending — the same coins cannot be spent twice',
+        '村东和村西传话慢。老李只有 8 村币，却同时答应付给张婶和老王。三处记账点先各记各的，最后全村只认累计工作量最厚的那本账。': 'News travels slowly between the east and west of the village. Li has only 8 coins but promises them to both Zhang and Wang. The three ledger points disagree at first; in the end the village follows the ledger with the most accumulated work.',
+        '三处记账点现在拥有同一本账。': 'All three ledger points currently share the same ledger.',
+        '① 老李一钱两花': '① Li spends the same coins twice',
+        '② 两边继续记账确认': '② Both sides add confirmations',
+        '③ 全村同步：只认最厚账本': '③ Village syncs to the heaviest ledger',
+        '这叫': 'This is a ',
+        '分叉（fork）': 'fork',
+        '和': ' and a ',
+        '双花（double spend）': 'double spend',
+        '。节点暂时看到不同账本很正常；后续区块越多，交易被推翻的成本越高，所以大额收款要等多个': '. Nodes briefly seeing different ledgers is normal; the more blocks follow, the costlier a reversal becomes, so large payments wait for several ',
+        '确认（confirmations）': 'confirmations',
+        '。这里是同一页面内的模拟网络，不是真正的点对点网络。': '. This is a simulated network inside one page, not a real peer-to-peer network.',
+        '通关：村里不再靠“相信老王”记账': 'Cleared: the village no longer relies on “trusting Wang”',
+        '签名解决“谁授权”，哈希链和工作量证明解决“旧账能不能偷改”，最厚账本规则解决“同一笔钱听谁的”。货币奖励则让村民愿意花力气维护这套规则。': 'Signatures answer “who authorized this?”, hash chains and proof of work answer “can history be quietly rewritten?”, and the heaviest-ledger rule answers “which version wins?”. The coin reward is why villagers bother maintaining the rules.',
+        '教学简化声明：本页是浏览器本地模拟，不连接 Bitcoin 网络，不处理真实资产。账户余额制不是 UTXO，Web Crypto P-256 不是 Bitcoin 的 secp256k1，减半周期也为教学而加速。': 'Teaching simplifications: this page is a local browser simulation. It does not connect to the Bitcoin network or handle real assets. Account balances are not UTXO, Web Crypto P-256 is not Bitcoin’s secp256k1, and halving is accelerated for teaching.',
+        '张婶 · 小卖部': 'Zhang · village shop',
+        '老李 · 养猪户': 'Li · pig farmer',
+        '老王 · 会计': 'Wang · accountant',
+        '公开印模指纹': 'Public-key fingerprint',
+        '生成中…': 'Generating…',
+        '当前浏览器环境不支持 Web Crypto。请通过 HTTPS 或 localhost 打开本页。': 'Web Crypto is unavailable here. Please open this page over HTTPS or localhost.',
+        '演示密钥已生成。私钥只留在浏览器内存里，刷新页面就会消失。': 'Demo keys generated. Private keys live only in browser memory and vanish on refresh.',
+        '作弊成功：旧账本只看名字，老王冒充老李赊到了酒。张婶说：“这账我可不敢认！”': 'Cheat succeeded: the old ledger only checks names, so Wang got wine in Li’s name. Zhang says: “I can’t trust this entry!”',
+        '旧账本记录': 'Old-ledger entry',
+        '交易：老李 → 张婶，8 村币（赊一壶酒）': 'Transaction: Li → Zhang, 8 coins (wine on credit)',
+        '任何人都能写下别人的名字，事后也说不清是谁写的。': 'Anyone can write someone else’s name, and afterwards nobody can prove who wrote it.',
+        '伪造签名验签': 'Forged signature check',
+        '老李本人签名': 'Li’s own signature',
+        '验签通过（不应该发生）': 'Verification passed (this should not happen)',
+        '验签失败：这是老王的私章，不是老李的。张婶拒收！': 'Verification failed: this is Wang’s seal, not Li’s. Zhang refuses it!',
+        '验签通过：张婶确认是老李本人授权，交易记账。': 'Verification passed: Zhang confirms Li authorized it, and the payment is recorded.',
+        '验签失败。': 'Verification failed.',
+        '出现异常：伪造签名竟然通过。': 'Something is wrong: the forged signature passed.',
+        '拦截成功：名字可以冒充，私章盖不出来。': 'Blocked: a name can be impersonated, a private seal cannot be forged.',
+        '第 1 关通过：防冒充靠的不是熟人脸，而是可验证的签名。': 'Level 1 cleared: impersonation is stopped by verifiable signatures, not by familiar faces.',
+        '第 1 关未通过。': 'Level 1 not cleared.',
+        '创世页：村币账本开张': 'Genesis page: the village ledger opens',
+        '老王欠村集体': 'Wang owes the village',
+        '张婶卖鸡蛋给老李': 'Zhang sells eggs to Li',
+        '老李卖猪给村集体': 'Li sells a pig to the village',
+        '村集体欠老王（偷改）': 'Village owes Wang (tampered)',
+        '挖矿已取消。可以重新封存账本。': 'Mining cancelled. You can seal the ledger again.',
+        '账本封存完成。现在让老王半夜偷改第 1 页。': 'Ledger sealed. Now let Wang tamper with page 1 at midnight.',
+        '偷改暴露：第 1 页哈希对不上，后面每一页都跟着失效。老王说：“我就改了一个数啊！”': 'Tampering exposed: page 1’s hash no longer matches, and every later page breaks with it. Wang says: “I only changed one number!”',
+        '重挖已取消，账本仍处于失效状态。': 'Re-mining cancelled; the ledger is still invalid.',
+        '第 2 关通过：改旧账不是改一个数，而是重做后面所有工作量。': 'Level 2 cleared: rewriting history means redoing all the work after it, not changing one number.',
+        '✅ 防伪链完整': '✅ Hash chain intact',
+        '❌ 已被篡改或上游失效': '❌ Tampered, or invalidated upstream',
+        '村委记账点': 'Village committee ledger',
+        '小卖部记账点（村东）': 'Shop ledger (east village)',
+        '晒谷场记账点（村西）': 'Threshing-ground ledger (west village)',
+        '共同账本 A3': 'Shared ledger A3',
+        '村东账本 E5': 'East ledger E5',
+        '村西账本 W4': 'West ledger W4',
+        '· 共同历史：老李有 8 村币': '· Shared history: Li has 8 coins',
+        '· 老李 → 张婶：8 村币（买粮）': '· Li → Zhang: 8 coins (grain)',
+        '· 老李 → 老王：8 村币（买猪）': '· Li → Wang: 8 coins (pig)',
+        '· 后续确认：张婶的收款已被两页账确认': '· Later confirmations: Zhang’s payment is confirmed by two pages',
+        '· 后续确认：老王的收款只有一页确认': '· Later confirmation: Wang’s payment has only one page',
+        '· 被放弃：老李 → 老王的双花交易成为孤块': '· Abandoned: Li → Wang double spend becomes an orphan block',
+        '已同步': 'In sync',
+        '看到村东版本': 'Sees the east version',
+        '看到村西版本': 'Sees the west version',
+        '还没收到消息': 'Has not heard yet',
+        '累计工作量更厚': 'More accumulated work',
+        '累计工作量较薄': 'Less accumulated work',
+        '孤块已放弃，改认最厚账本': 'Orphan abandoned; now follows the heaviest ledger',
+        '已同步到胜出账本': 'Synced to the winning ledger',
+        '双花发生：同一笔 8 村币被许给了两个人，账本分叉了。': 'Double spend: the same 8 coins were promised to two people, and the ledger forked.',
+        '村东版本多了一页确认。传话恢复后，全村会选择哪一本？': 'The east version has one extra confirmation. When messages flow again, which ledger wins?',
+        '第 3 关通过：张婶的收款留在最厚账本里，老王那笔双花被全村拒绝。': 'Level 3 cleared: Zhang’s payment stays in the heaviest ledger; Wang’s double spend is rejected by the village.'
+      };
+      var patterns = [
+        [/^通关进度：(\d+) \/ 3$/, 'Progress: $1 / 3'],
+        [/^(\d+(?:\.\d+)?) 村币$/, '$1 village coins'],
+        [/^累计发行上限：(\d+) 村币$/, 'Supply cap: $1 village coins'],
+        [/^减半公式已生效：第 0 页奖励 (.+)，第 3 页奖励 (.+)，第 6 页奖励 (.+) 村币。$/, 'Halving formula active: page 0 reward $1, page 3 reward $2, page 6 reward $3 coins.'],
+        [/^签名：(.+)$/, 'Signature: $1'],
+        [/^没有签名$/, 'No signature'],
+        [/^第 (\d+) 页账本$/, 'Ledger page $1'],
+        [/^金额：(\d+) 村币$/, 'Amount: $1 village coins'],
+        [/^上一页防伪码：(.+)$/, 'Previous fingerprint: $1'],
+        [/^本页哈希：(.+)$/, 'This page’s hash: $1'],
+        [/^算盘题答案 nonce：(\d+)$/, 'Puzzle answer (nonce): $1'],
+        [/^正在封存第 (\d+) 页：寻找以 (.+) 开头的哈希…$/, 'Sealing page $1: searching for a hash starting with $2…'],
+        [/^攻击者被迫重挖第 (\d+) 页，还要追赶全村的新账…$/, 'The attacker must re-mine page $1 and still catch up with the village…'],
+        [/^账本高度：(\d+) 页$/, 'Ledger height: $1 pages'],
+        [/^最新页：(.+)$/, 'Latest page: $1'],
+        [/^状态：(.+)$/, 'Status: $1'],
+        [/^密钥生成失败：(.+)$/, 'Key generation failed: $1']
+      ];
+      function translateText(text) {
+        var trimmed = text.trim();
+        if (!trimmed) return text;
+        var lead = text.slice(0, text.indexOf(trimmed));
+        var trail = text.slice(text.indexOf(trimmed) + trimmed.length);
+        if (Object.prototype.hasOwnProperty.call(dict, trimmed)) return lead + dict[trimmed] + trail;
+        for (var i = 0; i < patterns.length; i += 1) {
+          if (patterns[i][0].test(trimmed)) return lead + trimmed.replace(patterns[i][0], patterns[i][1]) + trail;
+        }
+        if (trimmed.indexOf('状态：') === 0) {
+          var rest = trimmed.slice(3);
+          return lead + 'Status: ' + (dict[rest] || rest) + trail;
+        }
+        if (trimmed.indexOf('最新页：') === 0) {
+          var tip = trimmed.slice(4);
+          return lead + 'Latest page: ' + (dict[tip] || tip) + trail;
+        }
+        return text;
+      }
+      function walk(root, fn) {
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode: function (node) {
+            var p = node.parentNode && node.parentNode.nodeName;
+            return (p === 'SCRIPT' || p === 'STYLE') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        var nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(fn);
+      }
+      function applyLang() {
+        applying = true;
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+        document.title = lang === 'en' ? dict['村口账本：2008 年重新发明 Bitcoin'] : '村口账本：2008 年重新发明 Bitcoin';
+        walk(document.body, function (node) {
+          if (node.parentNode && node.parentNode.id === 'langToggle') return;
+          if (!originals.has(node)) originals.set(node, node.nodeValue);
+          var zh = originals.get(node);
+          node.nodeValue = lang === 'en' ? translateText(zh) : zh;
+        });
+        var btn = document.getElementById('langToggle');
+        if (btn) btn.textContent = lang === 'en' ? '中文' : 'English';
+        applying = false;
+      }
+      var observer = new MutationObserver(function (mutations) {
+        if (applying || lang !== 'en') return;
+        applying = true;
+        mutations.forEach(function (m) {
+          if (m.type === 'characterData') {
+            var node = m.target;
+            if (node.parentNode && node.parentNode.id === 'langToggle') return;
+            originals.set(node, node.nodeValue);
+            node.nodeValue = translateText(node.nodeValue);
+          } else {
+            m.addedNodes.forEach(function (added) {
+              if (added.nodeType === 3) {
+                originals.set(added, added.nodeValue);
+                added.nodeValue = translateText(added.nodeValue);
+              } else if (added.nodeType === 1) {
+                walk(added, function (node) {
+                  originals.set(node, node.nodeValue);
+                  node.nodeValue = translateText(node.nodeValue);
+                });
+              }
+            });
+          }
+        });
+        applying = false;
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      document.getElementById('langToggle').addEventListener('click', function () {
+        lang = lang === 'en' ? 'zh' : 'en';
+        applyLang();
+      });
+    })();
+  </script>
+</body>
+</html>
