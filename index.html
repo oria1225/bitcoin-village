@@ -711,8 +711,6 @@
         [/^正在封存第 (\d+) 页：寻找以 (.+) 开头的哈希…$/, 'Sealing page $1: searching for a hash starting with $2…'],
         [/^攻击者被迫重挖第 (\d+) 页，还要追赶全村的新账…$/, 'The attacker must re-mine page $1 and still catch up with the village…'],
         [/^账本高度：(\d+) 页$/, 'Ledger height: $1 pages'],
-        [/^最新页：(.+)$/, 'Latest page: $1'],
-        [/^状态：(.+)$/, 'Status: $1'],
         [/^密钥生成失败：(.+)$/, 'Key generation failed: $1']
       ];
       function translateText(text) {
@@ -753,7 +751,8 @@
           if (node.parentNode && node.parentNode.id === 'langToggle') return;
           if (!originals.has(node)) originals.set(node, node.nodeValue);
           var zh = originals.get(node);
-          node.nodeValue = lang === 'en' ? translateText(zh) : zh;
+          var next = lang === 'en' ? translateText(zh) : zh;
+          if (node.nodeValue !== next) node.nodeValue = next;
         });
         var btn = document.getElementById('langToggle');
         if (btn) btn.textContent = lang === 'en' ? '中文' : 'English';
@@ -766,17 +765,19 @@
           if (m.type === 'characterData') {
             var node = m.target;
             if (node.parentNode && node.parentNode.id === 'langToggle') return;
+            var translated = translateText(node.nodeValue);
+            if (translated === node.nodeValue) return;
             originals.set(node, node.nodeValue);
-            node.nodeValue = translateText(node.nodeValue);
+            node.nodeValue = translated;
           } else {
             m.addedNodes.forEach(function (added) {
               if (added.nodeType === 3) {
-                originals.set(added, added.nodeValue);
-                added.nodeValue = translateText(added.nodeValue);
+                var addedTranslated = translateText(added.nodeValue);
+                if (addedTranslated !== added.nodeValue) { originals.set(added, added.nodeValue); added.nodeValue = addedTranslated; }
               } else if (added.nodeType === 1) {
                 walk(added, function (node) {
-                  originals.set(node, node.nodeValue);
-                  node.nodeValue = translateText(node.nodeValue);
+                  var nodeTranslated = translateText(node.nodeValue);
+                  if (nodeTranslated !== node.nodeValue) { originals.set(node, node.nodeValue); node.nodeValue = nodeTranslated; }
                 });
               }
             });
